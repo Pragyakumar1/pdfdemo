@@ -1,0 +1,9 @@
+node_modules/
+.npm/
+.cache/
+allure-report/
+allure-results/
+outputs/
+pdfdata/
+screenshots/
+dist/
