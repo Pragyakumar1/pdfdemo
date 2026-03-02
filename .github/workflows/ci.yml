@@ -1,4 +1,4 @@
-name: CI
+name: BDD CI Pipeline
 
 on:
   push:
@@ -7,14 +7,17 @@ on:
   pull_request:
     branches:
       - main
+  schedule:
+    - cron: "30 3 * * *"   # 9:00 AM IST (3:30 UTC)
+  workflow_dispatch:
 
 jobs:
   bdd-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -34,7 +37,7 @@ jobs:
       - name: Install Playwright browser + OS deps
         run: npx playwright install --with-deps chromium
 
-      - name: Install OCR fallback dependencies
+      - name: Install OCR dependencies
         run: pip install pymupdf rapidocr-onnxruntime
 
       - name: Run Cucumber BDD tests
@@ -43,11 +46,15 @@ jobs:
           mkdir -p allure-results
           npm run bdd
 
-      - name: Generate Allure report
+      - name: Generate Allure Report
         if: always()
         run: npm run allure:generate
 
-      - name: Upload Allure results
+      - name: Zip Allure Report
+        if: always()
+        run: zip -r allure-report.zip allure-report || true
+
+      - name: Upload Allure Results
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -55,7 +62,7 @@ jobs:
           path: allure-results
           if-no-files-found: ignore
 
-      - name: Upload Allure HTML report
+      - name: Upload Allure HTML Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -63,7 +70,7 @@ jobs:
           path: allure-report
           if-no-files-found: ignore
 
-      - name: Upload runtime artifacts
+      - name: Upload Runtime Artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -73,3 +80,29 @@ jobs:
             screenshots
             pdfdata
           if-no-files-found: ignore
+
+      - name: Send Email Report
+        if: always()
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          subject: "BDD Automation Report - ${{ job.status }}"
+          body: |
+            Hello,
+
+            Your BDD automation run has completed.
+
+            Repository: ${{ github.repository }}
+            Branch: ${{ github.ref_name }}
+            Run Number: ${{ github.run_number }}
+            Status: ${{ job.status }}
+
+            Regards,
+            GitHub Actions
+          to: pk840582@gmail.com
+          from: pk840582@gmail.com
+          secure: true
+          attachments: allure-report.zip
