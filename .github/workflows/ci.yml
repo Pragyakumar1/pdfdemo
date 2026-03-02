@@ -32,7 +32,6 @@ jobs:
           python-version: "3.11"
 
       - name: Install npm dependencies
-        id: npm_install
         run: npm ci
 
       - name: Install Playwright browser + OS deps
@@ -48,12 +47,8 @@ jobs:
           npm run bdd
 
       - name: Generate Allure Report
-        if: always() && steps.npm_install.conclusion == 'success'
-        run: npm run allure:generate
-
-      - name: Zip Allure Report
         if: always()
-        run: zip -r allure-report.zip allure-report || true
+        run: npm run allure:generate
 
       - name: Upload Allure Results
         if: always()
@@ -89,9 +84,12 @@ jobs:
         with:
           server_address: smtp.gmail.com
           server_port: 465
+          secure: true
           username: ${{ secrets.EMAIL_USERNAME }}
           password: ${{ secrets.EMAIL_PASSWORD }}
           subject: "BDD Automation Report - ${{ job.status }}"
+          to: pk840582@gmail.com
+          from: ${{ secrets.EMAIL_USERNAME }}
           body: |
             Hello,
 
@@ -102,9 +100,8 @@ jobs:
             Run Number: ${{ github.run_number }}
             Status: ${{ job.status }}
 
+            View full logs & download Allure report here:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
             Regards,
             GitHub Actions
-          to: pk840582@gmail.com
-          from: pk840582@gmail.com
-          secure: true
-          attachments: allure-report.zip
