@@ -83,7 +83,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Send Email Report
-        if: always() && secrets.EMAIL_USERNAME != '' && secrets.EMAIL_PASSWORD != ''
+        if: always()
         continue-on-error: true
         uses: dawidd6/action-send-mail@v3
         with:
