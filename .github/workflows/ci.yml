@@ -32,6 +32,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install npm dependencies
+        id: npm_install
         run: npm ci
 
       - name: Install Playwright browser + OS deps
@@ -47,7 +48,7 @@ jobs:
           npm run bdd
 
       - name: Generate Allure Report
-        if: always()
+        if: always() && steps.npm_install.conclusion == 'success'
         run: npm run allure:generate
 
       - name: Zip Allure Report
